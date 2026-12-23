@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FaceScan</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
+        <defs>
+          <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#7c5cff"/><stop offset="1" stop-color="#22d3ee"/>
+          </linearGradient>
+        </defs>
+        <rect x="1" y="1" width="30" height="30" rx="9" fill="url(#lg)"/>
+        <path d="M9 12V9.5A.5.5 0 0 1 9.5 9H12M20 9h2.5a.5.5 0 0 1 .5.5V12M23 20v2.5a.5.5 0 0 1-.5.5H20M12 23H9.5a.5.5 0 0 1-.5-.5V20"
+              fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="13.2" cy="15" r="1.1" fill="#fff"/><circle cx="18.8" cy="15" r="1.1" fill="#fff"/>
+        <path d="M13 19c.9 1 2 1.4 3 1.4s2.1-.4 3-1.4" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <h1>FaceScan</h1>
+        <p>Pengenalan wajah multi-model</p>
+      </div>
+    </div>
+    <div class="chip" id="chip"><i></i><span>Memeriksa...</span></div>
+  </header>
+
+  <main class="layout">
+    <!-- PANEL INPUT -->
+    <section class="panel">
+      <div class="model-row">
+        <label for="modelSelect">Model</label>
+        <div class="select-wrap">
+          <select id="modelSelect" aria-label="Pilih model pengenalan wajah">
+            <option value="svm-manual-smo">SVM Poly2 QuickHull – Manual SMO</option>
+            <option value="arcface-r50">ArcFace ResNet50</option>
+          </select>
+        </div>
+      </div>
+
+      <p class="model-note" id="modelNote">Memeriksa kesiapan model...</p>
+
+      <div class="seg" role="tablist" aria-label="Mode input">
+        <span class="seg-ind" id="segInd"></span>
+        <button class="seg-btn active" role="tab" id="tabUpload" aria-selected="true">
+          <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 16v2.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V16"/></svg>
+          Upload gambar
+        </button>
+        <button class="seg-btn" role="tab" id="tabCamera" aria-selected="false">
+          <svg viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.2-2h6.6l1.2 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.2"/></svg>
+          Akses kamera
+        </button>
+      </div>
+
+      <div class="stage" id="stage">
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="view"></canvas>
+        <canvas id="overlay"></canvas>
+        <div class="reticle" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="scan" aria-hidden="true"></div>
+
+        <div class="empty" id="empty">
+          <div class="empty-ico">
+            <svg viewBox="0 0 24 24" id="emptyIcon"></svg>
+          </div>
+          <p id="emptyTitle">Belum ada gambar</p>
+          <span id="emptyHint">Seret foto wajah ke sini atau klik untuk memilih</span>
+        </div>
+      </div>
+      <input type="file" id="file" accept="image/*" hidden>
+
+      <div class="controls" id="ctlUpload">
+        <button class="btn primary" id="btnPredict" disabled>Kenali wajah</button>
+        <button class="btn ghost" id="btnPick">Pilih gambar</button>
+        <button class="btn ghost" id="btnClear" disabled>Hapus</button>
+      </div>
+
+      <div class="hidden" id="cameraSettings">
+        <div class="model-row camera-row">
+          <label for="cameraSelect">Kamera</label>
+          <div class="select-wrap"><select id="cameraSelect"><option value="">Kamera default</option></select></div>
+          <button class="btn ghost" id="refreshCameras" type="button">Refresh</button>
+        </div>
+      </div>
+      <div class="controls hidden" id="ctlCamera">
+        <button class="btn primary" id="btnCam">Nyalakan kamera</button>
+        <button class="btn ghost" id="btnSnap" disabled>Ambil &amp; kenali</button>
+        <label class="toggle">
+          <input type="checkbox" id="live" disabled>
+          <span class="knob"></span>
+          <em>Deteksi live</em>
+        </label>
+      </div>
+    </section>
+
+    <!-- PANEL HASIL -->
+    <aside class="panel result">
+      <h2>Hasil prediksi</h2>
+
+      <div class="ring-wrap">
+        <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="ring-bg" cx="60" cy="60" r="52"/>
+          <circle class="ring-fg" id="ringFg" cx="60" cy="60" r="52"/>
+        </svg>
+        <div class="ring-text">
+          <b id="rConf">-</b>
+          <span id="scoreCaption">Skor</span>
+        </div>
+      </div>
+
+      <div class="name" id="rLabel">Menunggu input</div>
+      <div class="meta" id="rMeta">Unggah gambar atau nyalakan kamera untuk memulai.</div>
+
+      <div class="probs" id="rProbs"></div>
+
+      <div class="threshold" id="thresholdPanel">
+        <div class="row"><span>Ambang cosine / keyakinan</span><b id="thVal">60%</b></div>
+        <input type="range" id="th" min="0" max="100" value="60">
+      </div>
+
+      <div class="history">
+        <div class="row"><h3>Riwayat</h3><button class="link" id="clearHist">Bersihkan</button></div>
+        <ul id="hist"></ul>
+      </div>
+    </aside>
+  </main>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>

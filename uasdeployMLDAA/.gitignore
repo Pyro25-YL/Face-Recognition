@@ -1,0 +1,7 @@
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+models/*.part
+models/buffalo_l.zip
+models/w600k_r50.onnx
