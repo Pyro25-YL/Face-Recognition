@@ -1,0 +1,7 @@
+.venv/
+backend/
+models/
+requirements.txt
+setup_models.py
+run_windows.bat
+__pycache__/

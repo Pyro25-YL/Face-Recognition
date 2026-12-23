@@ -12,7 +12,8 @@ const MODEL_API_URL = process.env.MODEL_API_URL || "http://127.0.0.1:5000/predic
 const MODEL_FIELD = process.env.MODEL_FIELD || "image";
 const MODEL_SELECTOR_FIELD = process.env.MODEL_SELECTOR_FIELD || "model";
 // DEMO=true -> tidak memanggil model, mengembalikan hasil acak (untuk melihat tampilan).
-const DEMO = process.env.DEMO === "true";
+// Di Vercel, aktifkan DEMO otomatis jika MODEL_API_URL belum diset.
+const DEMO = process.env.DEMO === "true" || (Boolean(process.env.VERCEL) && !process.env.MODEL_API_URL);
 
 // Daftar 5 model yang tersedia di dropdown UI.
 // Bisa diarahkan ke endpoint berbeda lewat env var masing-masing, atau memakai MODEL_API_URL yang sama.
@@ -126,8 +127,12 @@ app.use((err, _req, res, _next) => {
   res.status(400).json({ error: msg });
 });
 
-app.listen(PORT, process.env.HOST || "127.0.0.1", () => {
-  console.log(`\n  Face UI berjalan di http://localhost:${PORT}`);
-  console.log(DEMO ? "  Mode: DEMO (hasil acak)" : `  Model API: ${MODEL_API_URL}`);
-  console.log("");
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, process.env.HOST || "127.0.0.1", () => {
+    console.log(`\n  Face UI berjalan di http://localhost:${PORT}`);
+    console.log(DEMO ? "  Mode: DEMO (hasil acak)" : `  Model API: ${MODEL_API_URL}`);
+    console.log("");
+  });
+}
+
+export default app;
